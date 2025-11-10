@@ -1,0 +1,102 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pycodestrip"
+version = "0.0.0-alpha.1"
+description = "Strip selected Python development constructs for production builds"
+readme = "README.md"
+license = "BSD-3-Clause"
+requires-python = ">=3.11"
+dependencies = ["libcst>=1.9.0", "typing-extensions>=4.7; python_version == '3.11'"]
+
+[project.urls]
+Repository = "https://github.com/albertedwardson/pycodestrip"
+Issues = "https://github.com/albertedwardson/pycodestrip/issues"
+
+[project.scripts]
+pycodestrip = "pycodestrip.adapters.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["pycodestrip"]
+
+[dependency-groups]
+test = ["pytest>=8"]
+dev = [
+    { include-group = "test" },
+    "flake8>=7.5.0",
+    "mypy>=2.4.1",
+    "pyrefly>=1.5.0",
+    "ruff>=0.17.6",
+    "tox>=4.67",
+    "tox-uv>=1.37.10",
+    "wemake-python-styleguide>=1.9.0",
+]
+
+[tool.ruff]
+target-version = "py311"
+extend-exclude = ["tests/fixtures"]
+
+[tool.ruff.lint]
+select = ["ALL"]
+# Documentation, copyright and exception-message formatting do not affect
+# correctness. COM812 conflicts with Ruff's formatter. Runtime imports and
+# existing boolean APIs should not be changed solely for style.
+ignore = [
+    "C901",
+    "COM812",
+    "CPY",
+    "D",
+    "EM",
+    "FBT",
+    "PLR0911",
+    "PLR0912",
+    "PLR0913",
+    "PLR0915",
+    "PLR0917",
+    "PLR2004",
+    "TC",
+    "TID252",
+    "TRY003",
+    "TRY301",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests deliberately execute source strings, use assertions, and exercise
+# exceptional paths and code that would be inappropriate in production.
+"tests/**" = [
+    "ARG001",
+    "ARG002",
+    "B011",
+    "INP001",
+    "PLW1510",
+    "PT006",
+    "PT011",
+    "PT015",
+    "PT018",
+    "S101",
+    "S102",
+    "S603",
+]
+# LibCST visitor names and the logging API use names defined by their protocols.
+"pycodestrip/_pycodestrip/*.py" = ["N802"]
+"tests/test_debug_logging.py" = ["N802"]
+"tests/test_pycodestrip.py" = ["PTH211", "SLF001"]
+"tests/test_runtime_adapter.py" = ["B006"]                  # The test checks preserved defaults.
+"tests/test_typing_identity_calls.py" = ["B010", "PLC0415"]
+"pycodestrip/adapters/cli.py" = ["T201"]                    # CLI output is intentional.
+"pycodestrip/adapters/codec.py" = ["A002", "ARG002"]        # Codec method signatures.
+"pycodestrip/_pycodestrip/transformer.py" = ["PLC0415"]     # Keep LibCST lazy.
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["pycodestrip", "tests"]
+exclude = ["^tests/fixtures/"]
+
+[tool.pyrefly]
+preset = "strict"
+python-version = "3.11"
+project-includes = ["pycodestrip", "tests"]
+project-excludes = ["tests/fixtures/**"]

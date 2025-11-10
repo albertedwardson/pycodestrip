@@ -1,0 +1,36 @@
+[flake8]
+max-line-length = 88
+extend-select = WPS
+extend-exclude = tests/fixtures
+# WPS defaults are unusually restrictive for AST and CST transformations.
+# Keep measurable limits while allowing descriptive intermediate values,
+# protocol methods, normal early returns and small exception groups.
+max-local-variables = 12
+max-returns = 10
+max-cognitive-score = 20
+max-line-complexity = 22
+max-methods = 12
+max-module-members = 15
+max-try-body-length = 2
+max-except-exceptions = 5
+max-annotation-complexity = 4
+# Relative imports and descriptive names such as `value` are deliberate.
+# Concatenation, guard clauses and method ordering depend on context. E203
+# conflicts with the formatter.
+extend-ignore = E203,WPS110,WPS300,WPS336,WPS338,WPS504
+# Test cases deliberately execute code, use examples and exercise descriptors.
+# Other exceptions are scoped to protocol names, precise type checks, source
+# rewriting, codec API defaults, and calls essential to their adapter's role.
+per-file-ignores =
+    tests/test_*.py: WPS118,WPS202,WPS204,WPS211,WPS218,WPS226,WPS237,WPS404,WPS420,WPS421,WPS430,WPS431,WPS432,WPS441,WPS444,WPS458,WPS602,WPS604
+    pycodestrip/__init__.py: WPS410,WPS412
+    pycodestrip/presets/__init__.py: WPS410,WPS412
+    pycodestrip/builtin_rules.py: WPS410
+    pycodestrip/rules.py: WPS115
+    pycodestrip/_pycodestrip/rules/conditions.py: WPS115,WPS362
+    pycodestrip/_pycodestrip/rules/constants.py: WPS115,WPS516
+    pycodestrip/_pycodestrip/analysis/literals.py: WPS516
+    pycodestrip/_pycodestrip/transformer.py: WPS421
+    pycodestrip/adapters/cli.py: WPS421
+    pycodestrip/adapters/codec.py: WPS226
+    pycodestrip/adapters/runtime.py: WPS421,WPS430
