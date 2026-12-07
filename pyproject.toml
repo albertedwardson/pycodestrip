@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pycodestrip"
-version = "0.0.0-alpha.2"
+version = "0.0.0-alpha.3"
 description = "Strip selected Python development constructs for production builds"
 readme = "README.md"
 license = "BSD-3-Clause"
