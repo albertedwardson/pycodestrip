@@ -9,6 +9,7 @@ import tokenize
 from pathlib import Path
 
 from .._pycodestrip.options import StripOptions
+from .._pycodestrip.project_config import load_options
 from .._pycodestrip.transformer import Transformer
 from ..bootstrap import create_transformer
 
@@ -61,6 +62,9 @@ def _parser() -> argparse.ArgumentParser:
     )
     mode.add_argument("--write", action="store_true", help="rewrite files in place")
     parser.add_argument(
+        "--config", metavar="FILE", help="read options from this pyproject.toml"
+    )
+    parser.add_argument(
         "--logger",
         action="append",
         default=[],
@@ -98,15 +102,16 @@ def _parser() -> argparse.ArgumentParser:
 
 def _options(args: argparse.Namespace) -> StripOptions:
     """Translate command-line flags into transformation options."""
+    configured = load_options(args.config)
     return StripOptions(
-        asserts=not args.keep_asserts,
-        casts=not args.keep_casts,
-        assert_types=not args.keep_assert_types,
-        debug_logs=not args.keep_debug_logs,
-        conditions=not args.keep_conditions,
-        constants=not args.keep_constants,
-        logger_names=tuple(args.logger),
-        function_names=tuple(args.function),
+        asserts=configured.asserts and not args.keep_asserts,
+        casts=configured.casts and not args.keep_casts,
+        assert_types=configured.assert_types and not args.keep_assert_types,
+        debug_logs=configured.debug_logs and not args.keep_debug_logs,
+        conditions=configured.conditions and not args.keep_conditions,
+        constants=configured.constants and not args.keep_constants,
+        logger_names=(*configured.logger_names, *args.logger),
+        function_names=(*configured.function_names, *args.function),
     )
 
 

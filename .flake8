@@ -33,4 +33,5 @@ per-file-ignores =
     pycodestrip/_pycodestrip/transformer.py: WPS421
     pycodestrip/adapters/cli.py: WPS421
     pycodestrip/adapters/codec.py: WPS226
+    pycodestrip/adapters/hatchling.py: WPS115
     pycodestrip/adapters/runtime.py: WPS421,WPS430

@@ -18,20 +18,28 @@ Issues = "https://github.com/albertedwardson/pycodestrip/issues"
 [project.scripts]
 pycodestrip = "pycodestrip.adapters.cli:main"
 
+[project.entry-points.hatch]
+pycodestrip = "pycodestrip.adapters.hatchling"
+
 [tool.hatch.build.targets.wheel]
 packages = ["pycodestrip"]
 
 [dependency-groups]
 test = ["pytest>=8"]
+build-test = ["pip"]
+hatchling = ["editables", "hatchling>=1.29"]
+setuptools = ["setuptools>=77", "types-setuptools>=77", "wheel"]
 dev = [
     { include-group = "test" },
-    "flake8>=7.5.0",
-    "mypy>=2.4.1",
-    "pyrefly>=1.5.0",
-    "ruff>=0.17.6",
+    { include-group = "hatchling" },
+    { include-group = "setuptools" },
+    "flake8>=7.5",
+    "mypy>=2.4",
+    "pyrefly>=1.5",
+    "ruff>=0.17",
     "tox>=4.67",
-    "tox-uv>=1.37.10",
-    "wemake-python-styleguide>=1.9.0",
+    "tox-uv>=1.37",
+    "wemake-python-styleguide>=1.9",
 ]
 
 [tool.ruff]
