@@ -97,6 +97,29 @@ result = assert_type(cast(int, 1 + 2), int) * 3
     assert strip_code(output) == output
 
 
+@pytest.mark.parametrize("operation", ["cast", "assert_type"])
+def test_typing_identity_callable_is_invoked_with_its_arguments(operation: str) -> None:
+    arguments = (
+        '"Callable", callback' if operation == "cast" else 'callback, "Callable"'
+    )
+    source = f"""\
+from typing import {operation}
+events = []
+def callback(left, right):
+    events.append((left, right))
+    return left + right
+result = {operation}({arguments})(2, 3)
+"""
+    output = strip_code(source)
+    assert output != source
+    namespace: dict[str, Any] = {}
+    exec(output, namespace)
+    assert namespace["result"] == 5
+    assert namespace["events"] == [(2, 3)]
+    assert len(source.splitlines()) == len(output.splitlines())
+    assert strip_code(output) == output
+
+
 def test_typing_call_removal_skips_type_argument_but_keeps_value_effect() -> None:
     source = """\
 from typing import assert_type

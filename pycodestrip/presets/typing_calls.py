@@ -27,6 +27,10 @@ class TypingCallRule(FunctionCallRule):
         self, original_node: cst.Call, updated_node: cst.Call
     ) -> cst.BaseExpression:
         """Unwrap supported single-line typing identity calls when enabled."""
+        # QualifiedNameProvider also assigns a call's name to its result.
+        # Only unwrap direct calls to the imported typing function.
+        if not isinstance(original_node.func, (cst.Name, cst.Attribute)):
+            return updated_node
         position = position_of(self, original_node)
         value_index = None
         names = self.get_metadata(QualifiedNameProvider, original_node.func, set())
