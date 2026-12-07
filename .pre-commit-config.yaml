@@ -1,0 +1,33 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: Ruff lint
+        entry: uv run --locked ruff check .
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: ruff-format
+        name: Ruff format check
+        entry: uv run --locked ruff format --check pycodestrip tests benchmarks
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: flake8
+        name: Flake8
+        entry: uv run --locked flake8 pycodestrip tests
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: mypy
+        name: Mypy
+        entry: uv run --locked mypy
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: pyrefly
+        name: Pyrefly
+        entry: uv run --locked pyrefly check
+        language: system
+        pass_filenames: false
+        always_run: true
