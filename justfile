@@ -47,3 +47,12 @@ dogfood python="3.11" *args:
     version=$(printf '%s' "$1" | tr -d .)
     shift
     uv run --locked tox -e "dogfood-py$version" -- "$@"
+
+# Test adapter configuration and both build backends in separate tox environments.
+test-adapters *args:
+    #!/usr/bin/env sh
+    set -eu
+    if [ "$#" -gt 0 ]; then
+        exec uv run --locked tox -e adapters,build-hatchling,build-setuptools -- "$@"
+    fi
+    exec uv run --locked tox -e adapters,build-hatchling,build-setuptools

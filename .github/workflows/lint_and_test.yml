@@ -41,6 +41,28 @@ jobs:
           TOX_ENV: ${{ matrix.tox }}
         run: uv run --locked --python "$PYTHON_VERSION" tox -e "$TOX_ENV"
 
+  build-adapters:
+    name: Build adapter ${{ matrix.backend }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [hatchling, setuptools]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: latest-known
+      - name: Install Python
+        run: uv python install 3.11
+      - name: Test build adapter
+        env:
+          BUILD_BACKEND: ${{ matrix.backend }}
+        run: uv run --locked --python 3.11 tox -e "build-$BUILD_BACKEND"
+      - name: Test shared adapter configuration
+        if: matrix.backend == 'hatchling'
+        run: uv run --locked --python 3.11 tox -e adapters
+
   lint:
     name: Pre-commit checks
     runs-on: ubuntu-latest

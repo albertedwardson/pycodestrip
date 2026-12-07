@@ -8,6 +8,7 @@ from types import CodeType, FunctionType
 from typing import TYPE_CHECKING, Any, TypeVar, overload
 
 from .._pycodestrip.options import StripOptions
+from .._pycodestrip.project_config import load_options
 from ..bootstrap import strip_code
 
 if TYPE_CHECKING:
@@ -139,5 +140,7 @@ def pycodestrip(
         functions = list(_class_functions(target))
     else:
         raise TypeError("pycodestrip can decorate Python functions or classes")
+    if options is None and rules is None:
+        options = load_options()
     _replace_bodies(functions, options, rules)
     return target

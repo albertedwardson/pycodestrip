@@ -13,6 +13,7 @@ just test                     # Run tests using Python 3.11
 just test 3.13 -q tests/test_pycodestrip.py
 just dogfood                  # Run the suite against the transformed package
 just dogfood 3.13             # Use Python 3.13 for the dogfooding test
+just test-adapters            # Run adapter tests in separate tox environments
 just build                    # Build a source distribution and wheel
 just lint                     # Run all prek checks
 just format                   # Format Python files with Ruff
@@ -20,15 +21,27 @@ just format                   # Format Python files with Ruff
 
 `just test` and `just dogfood` accept Python 3.11, 3.12, 3.13, 3.14, or 3.15 followed by pytest arguments. Dogfooding uses separate tox environments (for example, `uv run tox -e dogfood-py311`) and is excluded from the default tox matrix. Tox uses `tox-uv` and the lockfile; the requested interpreter must be available (for example, install it with `uv python install 3.15`). Use `uv run tox` to run the ordinary suite across the entire matrix; all five interpreters must be available.
 
+The build-adapter tox environments are also excluded from the default matrix.
+They install the corresponding build backend independently and build and install
+test wheels from project trees and source distributions. They resolve their
+backend-specific test dependencies separately from the lockfile.
+The `adapters` environment covers shared project configuration independently.
+`just test-adapters` accepts pytest arguments and forwards them to each environment.
+
 ## CI and PyPI releases
 
-The CI workflow runs a separate tox job for each Python version and all prek hooks on pushes and pull requests. The release workflow calls the same CI workflow, then builds and checks the distributions and uploads them to PyPI only after all checks pass. The release tag must match the version in `pyproject.toml`, optionally prefixed with `v` (for example, `v0.1.0`). Dependabot proposes updates to pinned GitHub Actions weekly.
+The CI workflow runs a separate tox job for each Python version, the adapter tox environments, and all prek hooks on pushes and pull requests. The release workflow calls the same CI workflow, then builds and checks the distributions and uploads them to PyPI only after all checks pass. The release tag must match the version in `pyproject.toml`, optionally prefixed with `v` (for example, `v0.1.0`). Dependabot proposes updates to pinned GitHub Actions weekly.
 
 Before the first release, configure a [PyPI trusted publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) for project `pycodestrip`, repository `albertedwardson/pycodestrip`, workflow `release.yml`, and GitHub environment `pypi`. If the project already exists on PyPI, add the publisher in its publishing settings instead. Configure environment protection in GitHub as appropriate. Publishing a GitHub release then builds the source distribution and wheel and uploads them using short-lived credentials; no PyPI API token is needed.
 
 ## Linting and type checking
 
 The prek hooks run Ruff lint and format checks, Flake8, Mypy, and Pyrefly. Ruff covers the project, including benchmarks; Flake8, Mypy, and Pyrefly cover `pycodestrip/` and `tests/`. The checks exclude `tests/fixtures/`, which contains source examples used to test the transformer. `just lint` runs the hooks on demand; `prek run mypy --all-files` runs a single hook. The hooks require `uv` and the installed development dependencies. Ruff selects all rules with the exceptions documented in `pyproject.toml`. Mypy and Pyrefly use strict mode, including override checks. Flake8 includes wemake-python-styleguide, with project-specific complexity limits and exceptions documented in `.flake8`.
+
+The `hatchling` and `setuptools` dependency groups provide the optional build
+backends for development and type checking; `dev` includes both groups.
+The setuptools group also provides type stubs. The build-adapter tox environments
+install their corresponding group independently.
 
 ## Transformation fixtures
 

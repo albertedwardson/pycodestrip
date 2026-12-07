@@ -11,6 +11,7 @@ from pycodestrip._compat import override
 if TYPE_CHECKING:
     from _typeshed import ReadableBuffer
 
+from .._pycodestrip.project_config import load_options
 from ..bootstrap import strip_code
 
 
@@ -24,7 +25,7 @@ class _ReadableStream(Protocol):
 
 def _decode(data: ReadableBuffer, errors: str = "strict") -> tuple[str, int]:
     source, consumed = codecs.utf_8_decode(data, errors, True)
-    return strip_code(source), consumed
+    return strip_code(source, options=load_options()), consumed
 
 
 class _IncrementalDecoder(codecs.IncrementalDecoder):

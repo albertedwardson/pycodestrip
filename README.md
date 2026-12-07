@@ -34,6 +34,27 @@ pycodestrip --write --function print_debug --function 'trace.*' build/
 
 By default, pycodestrip strips assertions and recognized debug logging calls, unwraps certain typing calls, simplifies safe literal conditions, and propagates some constants. Use `--keep-asserts`, `--keep-casts`, `--keep-assert-types`, `--keep-debug-logs`, `--keep-conditions`, or `--keep-constants` to disable the corresponding rules. Other enabled rules can still change or remove the same code. The [usage reference](docs/usage.md#cli-and-transformation-behavior) describes matching, limits, and exit codes.
 
+The CLI, runtime decorator, codec, and build adapters share project options:
+
+```toml
+[tool.pycodestrip]
+asserts = false
+logger_names = ["logger"]
+```
+
+The CLI, decorator and codec read `pyproject.toml` from the current working
+directory. The CLI also accepts `--config FILE`. See the
+[configuration reference](docs/usage.md#project-configuration) for precedence
+and for using configuration with the Python source API.
+
+## Build adapters
+
+Transform Python files as part of a standard wheel build with Hatchling or
+setuptools. Add `pycodestrip` to the project's build requirements; it does not
+need to be a runtime dependency. Editable installs continue to use the original
+source. See the [build adapter reference](docs/usage.md#build-adapters) for
+configuration, file selection, and source distribution behavior.
+
 ## Python API
 
 ```python

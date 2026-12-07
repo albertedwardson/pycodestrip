@@ -82,4 +82,127 @@ The original source file must be readable and match the loaded code. The decorat
 
 ## Source codec details
 
-Call `register_codec()` before importing a module using the declaration. Python reads the declaration before executing the file, so importing or registering the codec within that same file is too late. To use the declaration in an entry script run directly as `python app.py`, register the codec during interpreter startup, for example via a separately configured `sitecustomize.py`. Registration is process-wide and the codec applies the default stripping options to the whole file. Python may cache transformed bytecode in `__pycache__`; clear that cache when changing how the source is loaded or when changing transformation behavior. The codec buffers the entire source before returning decoded text.
+Call `register_codec()` before importing a module using the declaration. Python reads the declaration before executing the file, so importing or registering the codec within that same file is too late. To use the declaration in an entry script run directly as `python app.py`, register the codec during interpreter startup, for example via a separately configured `sitecustomize.py`. Registration is process-wide and the codec applies the configured stripping options to the whole file. Python may cache transformed bytecode in `__pycache__`; clear that cache when changing how the source is loaded or when changing transformation behavior. The codec buffers the entire source before returning decoded text.
+
+## Project configuration
+
+Use the shared `pyproject.toml` table to configure transformation options:
+
+```toml
+[tool.pycodestrip]
+asserts = false
+logger_names = ["logger"]
+function_names = ["trace.*"]
+```
+
+The boolean fields `asserts`, `casts`, `assert_types`, `debug_logs`,
+`conditions`, and `constants` default to true. `logger_names` and
+`function_names` are lists of strings and default to empty. Unknown fields and
+invalid values raise an error. These options have the same meaning as
+`StripOptions`.
+
+The CLI reads `pyproject.toml` from the current working directory. `--config
+FILE` selects a different file and fails if it does not exist. CLI `--keep-*`
+flags disable their corresponding configured transformations; `--logger` and
+`--function` add to the configured lists.
+
+The runtime decorator reads the current working directory's configuration when
+it decorates an object. Explicit `options=` or `rules=` replace the configured
+defaults. The codec reads the current working directory's configuration each
+time it decodes source. Python's codec API does not provide a reliable source
+filename, so codec configuration is process-working-directory based, even when
+decoding a file elsewhere. A working directory change affects later decodes;
+existing bytecode caches can bypass decoding, so clear them after changing
+options.
+
+Build adapters read the project root's configuration and may override individual
+fields in `[tool.pycodestrip.build]`. That table remains supported for existing
+build configurations and is ignored by the other adapters.
+
+`strip_code()` and `Transformer.transform()` do not read project files
+implicitly. To use the configuration with those APIs, pass the loaded options:
+
+```python
+from pycodestrip import load_options, strip_code
+
+result = strip_code(source, options=load_options())
+# Or specify an explicit pyproject.toml path:
+result = strip_code(source, options=load_options("path/to/pyproject.toml"))
+```
+
+Without an explicit path, a missing `pyproject.toml` uses defaults. An explicit
+path must exist. Configuration is read at the time `load_options()` is called.
+
+## Build adapters
+
+The build adapters use the default transformations unless configured otherwise.
+They transform files for standard wheels without changing the source checkout.
+Editable installs use untransformed source. Source distributions retain the
+original source; wheels built from an sdist are transformed in the same way as
+direct wheel builds. Test the installed wheel because stripping can change
+behavior, including whether assertions and call arguments are evaluated.
+
+### Hatchling
+
+Add the plugin as a build requirement and opt in on the wheel target:
+
+```toml
+[build-system]
+requires = ["hatchling>=1.29", "pycodestrip"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/example"]
+
+[tool.hatch.build.targets.wheel.hooks.pycodestrip]
+paths = ["src/example"]
+```
+
+`paths` is a required list of project-relative Python files or directories.
+Directories select their Python files recursively; select individual files if
+you need finer control. These paths are force-included in the wheel, so they can
+include files that other Hatch selection rules would otherwise exclude. Paths
+use the source layout before Hatch applies its `sources` or `packages` path
+rewrites. Avoid overlapping force-inclusion rules for the same destination.
+Hook dependencies and configuration must be available when building from an
+sdist. Hatchling may disable hooks through its own configuration or environment.
+
+### Setuptools
+
+Declare the build dependencies in `pyproject.toml`:
+
+```toml
+[build-system]
+requires = ["setuptools>=77", "wheel", "pycodestrip"]
+build-backend = "setuptools.build_meta"
+```
+
+Register the command in `setup.py`:
+
+```python
+from setuptools import setup
+from pycodestrip.adapters.setuptools import BuildPy
+
+setup(cmdclass={"build_py": BuildPy})
+```
+
+The command transforms Python modules selected by setuptools in its build
+directory. It does not transform arbitrary package data or modules created by
+other build commands. If a project already customizes `build_py`, it must compose
+the commands explicitly and test the resulting build order.
+
+### Build-specific options
+
+The optional build table overrides shared settings for both build adapters:
+
+```toml
+[tool.pycodestrip.build]
+asserts = false
+logger_names = ["logger"]
+function_names = ["trace.*"]
+```
+
+Fields omitted here retain the shared settings; lists are replaced rather than
+extended. Unknown or invalid fields fail the build. Backends and
+pycodestrip run in the build environment and are not automatically installed
+as runtime dependencies of the resulting wheel.
